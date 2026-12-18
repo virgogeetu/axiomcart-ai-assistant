@@ -40,7 +40,8 @@ if not OPENAI_API_KEY or OPENAI_API_KEY.startswith("sk-your"):
 
 # ── Clients ──────────────────────────────────────────────────
 openai_client = OpenAI(api_key=OPENAI_API_KEY)
-llm = ChatOpenAI(model="gpt-4o", temperature=0.3)
+CHAT_MODEL = os.environ.get("OPENAI_CHAT_MODEL", "gpt-4o-mini")
+llm = ChatOpenAI(model=CHAT_MODEL, temperature=0.3)
 embeddings = OpenAIEmbeddings(model="text-embedding-3-small")
 
-logger.info("OpenAI clients initialised  (model: gpt-4o, embeddings: text-embedding-3-small)")
+logger.info(f"OpenAI clients initialised  (model: {CHAT_MODEL}, embeddings: text-embedding-3-small)")

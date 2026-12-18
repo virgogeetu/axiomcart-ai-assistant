@@ -1,16 +1,55 @@
-# 🛒 AxiomCart — Multi-Agent Voice-Enabled Shopping Assistant
+# AxiomCart: Multi-Agent, Voice-Enabled Shopping Assistant
+
+> **Agentic AI course, Week 5: Conversational & Multimodal Agents**
+> My working copy of the class project. The base code and the architecture docs below are by the course author, [nsr-19](https://github.com/nsr-19/axiomcart-ai-assistant), and the full commit history is kept. My own changes are listed in the next section.
+
+## About this project
+
+AxiomCart is an e-commerce support assistant built as a **LangGraph multi-agent graph**. An orchestrator classifies each customer message and fans it out, in parallel, to a **product agent** (RAG search over the catalog) and a **support agent** (order lookup and escalation). A synthesizer then merges their answers into one reply. The assistant supports multi-turn memory, human-in-the-loop questions and a full **voice mode** (speech in, speech out).
+
+## What I did
+
+- **Built and verified the system stage by stage.** I ran the 9 build stages in order, from the LLM client to the catalog tool, the sub-agents, the structured-output classifier, the full graph, the HITL interrupt/resume, and the text and voice REPLs. Each stage was checked on its own before I wired in the next. The checks are in [`docs/STAGE_CHECKS.md`](docs/STAGE_CHECKS.md).
+- **Made the chat model configurable.** It now defaults to the cheaper `gpt-4o-mini` and can be overridden with `OPENAI_CHAT_MODEL`. I also fixed the startup log so it reports the model actually in use.
+- **Tested** single-agent and mixed requests, for example *"ORD102 is late, show me headphones"*, plus the interrupt flow where the agent asks for a missing order ID and then resumes.
+
+## Skills practiced
+
+| Area | Specifics |
+|---|---|
+| Multi-agent orchestration | LangGraph `StateGraph`, sub-graphs with model ⇄ tool loops, parallel fan-out with `Send()`, response synthesis |
+| Intent routing | LLM classifier with Pydantic **structured output** that splits mixed requests into tasks |
+| Human-in-the-loop | `interrupt()` / `Command(resume=...)` with a `MemorySaver` checkpointer for multi-turn state |
+| RAG | Vector-store semantic search over a product catalog, exposed as a tool |
+| Multimodal I/O | Microphone capture, speech-to-text, OpenAI text-to-speech |
+| Engineering | Config via `.env`, structured logging, incremental testing |
+
+## Run it
+
+```bash
+pip install -r requirements.txt
+cp .env.example .env          # add your OPENAI_API_KEY
+python -m src.main            # text chat
+python -m src.main --voice    # voice mode
+```
+
+---
+
+## Original project documentation
+
+## 🛒 AxiomCart — Multi-Agent Voice-Enabled Shopping Assistant
 
 AxiomCart is a **multi-agent AI system** built with [LangGraph](https://langchain-ai.github.io/langgraph/) that powers an e-commerce customer assistant. It combines product discovery (via RAG semantic search), sales support (order tracking, escalation), and voice I/O — all orchestrated through a graph of specialised agents that can run in parallel, ask follow-up questions mid-conversation, and synthesize multi-source answers into a single coherent reply.
 
 ---
 
-## What We're Building
+### What We're Building
 
-### The Problem
+#### The Problem
 
 E-commerce support queries are diverse. A customer might ask _"Do you have wireless headphones under ₹5,000?"_ (product search), _"Where's my order ORD102?"_ (support lookup), or even both at once: _"I ordered some headphones last week and they haven't arrived — also, do you have any Sony alternatives?"_. A single monolithic chatbot struggles to handle all of these well.
 
-### The Solution — A Multi-Agent Architecture
+#### The Solution — A Multi-Agent Architecture
 
 AxiomCart splits the work across **four cooperating nodes** inside a LangGraph `StateGraph`:
 
@@ -31,7 +70,7 @@ START → orchestrator ─┬─ product_agent ──→ synthesizer → END
 
 4. **Synthesizer** — Merges results when multiple agents were invoked. For single-agent queries it passes the response through; for multi-agent queries it calls the LLM to weave both answers into one coherent reply.
 
-### Key Capabilities
+#### Key Capabilities
 
 | Capability | How It Works |
 |---|---|
@@ -45,7 +84,7 @@ START → orchestrator ─┬─ product_agent ──→ synthesizer → END
 
 ---
 
-## Project Structure
+### Project Structure
 
 ```
 src/
@@ -61,7 +100,7 @@ src/
 ```
 
 
-## How the Graph Executes — Step by Step
+### How the Graph Executes — Step by Step
 
 Here's what happens when a user sends _"My order is delayed and I want to see some headphones"_:
 
@@ -108,7 +147,7 @@ Here's what happens when a user sends _"My order is delayed and I want to see so
 
 ---
 
-## Prerequisites
+### Prerequisites
 
 - **Python 3.10+**
 - **[uv](https://docs.astral.sh/uv/)** (recommended) or pip
@@ -117,16 +156,16 @@ Here's what happens when a user sends _"My order is delayed and I want to see so
 
 ---
 
-## Installation
+### Installation
 
-### 1. Clone the repository
+#### 1. Clone the repository
 
 ```bash
 git clone https://github.com/nsr-19/axiomcart-ai-assistant.git
 cd axiomcart-ai-assistant
 ```
 
-### 2. Install dependencies
+#### 2. Install dependencies
 
 With `uv` (recommended):
 
@@ -169,7 +208,7 @@ pip install -r requirements.txt
 | `python-dotenv` | `.env` file loading |
 | `pydantic` | Structured output schemas |
 
-### 3. Configure environment variables
+#### 3. Configure environment variables
 
 ```bash
 cp .env.example .env
@@ -182,11 +221,11 @@ OPENAI_API_KEY=sk-...your-key-here...
 ```
 
 
-## Usage
+### Usage
 
 The system supports three modes of interaction, all launched from `src.main`.
 
-### Text Mode (default) — Interactive REPL
+#### Text Mode (default) — Interactive REPL
 
 ```bash
 uv run python -m src.main
@@ -209,7 +248,7 @@ Goodbye!
 
 Runs one query, prints the answer, and exits. Useful for scripting or quick lookups.
 
-### Voice Mode
+#### Voice Mode
 
 ```bash
 uv run python -m src.main --voice
@@ -219,9 +258,9 @@ Requires a working microphone. The assistant speaks a welcome greeting, listens 
 
 ---
 
-## Conversation Examples
+### Conversation Examples
 
-### Product Discovery
+#### Product Discovery
 
 ```
 You: What phones do you have?
@@ -230,7 +269,7 @@ Assistant: We have two great options:
   2. Samsung Galaxy S24 Ultra (₹1,34,999) — 200MP camera, Galaxy AI, S Pen
 ```
 
-### Order Tracking with HITL
+#### Order Tracking with HITL
 
 ```
 You: Where's my order?
@@ -242,7 +281,7 @@ Assistant: Your order ORD101 for the Air Jordan 1 Retro High OG is shipped!
 
 The graph literally **pauses** at the `interrupt()` call inside the support subgraph, prompts you for the missing info, then **resumes** from exactly where it left off.
 
-### Mixed Query (Both Agents + Synthesis)
+#### Mixed Query (Both Agents + Synthesis)
 
 ```
 You: My order ORD102 is late. Also, show me alternatives to what I ordered.
@@ -255,7 +294,7 @@ some alternatives:
 
 Both agents ran in parallel; the synthesizer merged their outputs.
 
-### Escalation to Human
+#### Escalation to Human
 
 ```
 You: I want to speak to a real person about order ORD102.
@@ -267,9 +306,9 @@ Assistant: I've created an escalation ticket for you:
 
 ---
 
-## Architecture Deep Dive
+### Architecture Deep Dive
 
-### Agent Subgraph Pattern
+#### Agent Subgraph Pattern
 
 Each specialist agent is not a single function call — it's a **compiled subgraph** with its own internal loop:
 
@@ -280,7 +319,7 @@ START → model ─┬─ tools → model  (loop back if more tool calls)
 
 This means the LLM can chain multiple tool calls in sequence (e.g., search for a product, then search again with refined terms) without any custom loop code. LangGraph manages the cycle natively.
 
-### State Management
+#### State Management
 
 The `AxiomCartState` TypedDict flows through the entire graph. Key fields:
 
@@ -295,14 +334,14 @@ The `AxiomCartState` TypedDict flows through the entire graph. Key fields:
 
 The `agent_results_reducer` is notable: sending an empty list resets the field (clears stale results from previous turns), while a non-empty list appends.
 
-### Checkpointing & Memory
+#### Checkpointing & Memory
 
 The graph is compiled with `MemorySaver`, and every invocation uses a consistent `thread_id`. This means:
 - Conversation history persists across turns within a session.
 - HITL interrupts can pause and resume across separate `invoke()` calls.
 - The orchestrator sees prior context, so follow-up questions work naturally.
 
-### HITL (Human-in-the-Loop) Flow
+#### HITL (Human-in-the-Loop) Flow
 
 When the support agent's LLM responds without making any tool calls and no tools have been called yet in the subgraph, it's inferred that the agent is asking the user for missing information. The flow:
 
@@ -314,15 +353,15 @@ When the support agent's LLM responds without making any tool calls and no tools
 
 ---
 
-## Configuration Reference
+### Configuration Reference
 
-### Environment Variables
+#### Environment Variables
 
 | Variable | Required | Description |
 |---|---|---|
 | `OPENAI_API_KEY` | Yes | OpenAI API key for GPT-4o, embeddings, TTS, and Whisper |
 
-### Models Used
+#### Models Used
 
 | Model | Usage |
 |---|---|
@@ -335,7 +374,7 @@ When the support agent's LLM responds without making any tool calls and no tools
 
 
 
-## Troubleshooting
+### Troubleshooting
 
 | Issue | Fix |
 |---|---|
